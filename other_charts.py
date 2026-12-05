@@ -175,11 +175,15 @@ def line_rows(reader, image):
         return []
     slope, intercept, left, top, bottom, tolerance = axis
     plot_height = bottom - top
+    # An axis break can leave extra space between the lowest calibrated tick
+    # and the category labels. Use the image height when looking for that row.
+    label_limit = bottom + max(plot_height * 0.24, image.shape[0] * 0.32)
     words = [item for item in items if item.x > left + tolerance * 2
-             and bottom + tolerance < item.y <= bottom + plot_height * 0.24
+             and bottom + tolerance < item.y <= label_limit
              and item.confidence >= 0.4 and any(char.isalnum() for char in item.content)]
     candidates = [[word for word in words if abs(word.y - item.y) <= tolerance] for item in words]
-    labels = sorted(max(candidates, key=len, default=[]), key=lambda item: item.x)
+    label_row = max(candidates, key=lambda row: (len(row), -median(item.y for item in row)), default=[])
+    labels = sorted(label_row, key=lambda item: item.x)
     if len(labels) < 2:
         return []
 
